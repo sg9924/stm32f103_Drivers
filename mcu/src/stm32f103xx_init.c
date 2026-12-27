@@ -21,20 +21,20 @@ void board_init()
 {
     clock_init();
 
-    #if BOARD_INIT_SERIAL == 1
+    #if BOARD_INIT_SERIAL
     Serial_init(); //Initialize USART2 for Serial Print (Debugging)
     #endif
 
-    #if BOARD_INIT_LED == 1
+    #if BOARD_INIT_LED
     led_init();    //Initialize built in LED at PC13
     led_off();     //switch off led
     #endif
 
-    #if BOARD_INIT_TIM2 == 1
+    #if BOARD_INIT_TIM2
     tim2_init();
     #endif
 
-    #if BOARD_INIT_SYSTICK == 1
+    #if BOARD_INIT_SYSTICK
         #if ENABLE_SYSTICK_IRQ
         Systick_Configure(SYSTICK_CLK_SRC_AHB, SYSTICK_EXCEPTION_ENABLE);
         #else
@@ -43,15 +43,17 @@ void board_init()
     SYSTICK_ENABLE();
     #endif
 
-    #if BOARD_INIT_DISPLAY_CPU_INFO == 1
+    #if BOARD_INIT_DISPLAY_CPU_INFO
     display_cpu_info();
     #endif
 
-    #if BOARD_INIT_DISPLAY_CLK_INFO == 1
+    #if BOARD_INIT_DISPLAY_CLK_INFO
     display_clk_info();
     #endif
     
+    #if BOARD_INIT_DWT
     DWT_init();
+    #endif
 }
 
 

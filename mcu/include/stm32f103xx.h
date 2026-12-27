@@ -23,7 +23,7 @@
 #define GET_BITS_3                           0x7
 #define GET_BITS_4                           0xF
 
-// Bit Manipulations !!Currently not used!!
+//Bit Manipulations !!Currently not used!!
 #define READ_BIT(reg,bit_field)              (reg>>bit_field)
 #define SET_BIT(reg,bit_field)               (reg |= 1U<<bit_field)
 #define RESET_BIT(reg,bit_field)             (reg &= ~(1U<<bit_field))
