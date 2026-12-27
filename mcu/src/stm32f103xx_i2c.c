@@ -1,4 +1,5 @@
 #include"stm32f103xx_i2c.h"
+#include"stm32f103xx_rcc.h"
 
 
 //I2C Peripheral Clock Init
@@ -102,28 +103,24 @@ void I2C_init(I2C_Handle* pI2CHandle, GPIO_Handle* pGPIOHandle, I2C_RegDef* pI2C
     //Configure GPIO pins for I2C
     I2C_GPIO_init(pI2CHandle);
     
-
-    uint32_t temp = 0;
-
-    //Enable ACK (doesn't work when PE is 0)
-    //pI2CHandle->pI2Cx->CR1 |= (pI2CHandle->I2CConfig.ack_control)<<I2C_CR1_ACK;
-
+    uint32_t temp       = 0;
+    uint32_t PCLK1_freq = RCC_Get_PCLK1();
+    
     //Configure Frequency
-    temp = 8000000/1000000;
-    pI2CHandle->pI2Cx->CR2 |= (temp & 0x3F)<<I2C_CR2_FREQ;
+    temp                   = PCLK1_freq/1000000;
+    pI2CHandle->pI2Cx->CR2 = (temp & 0x3F)<<I2C_CR2_FREQ;
 
     //5. Configure Host Device Address for Slave Mode
     if(pI2CHandle->I2CConfig.mode == I2C_MODE_SLAVE)
     {
         if(pI2CHandle->I2CConfig.address_type == I2C_ADDR_7BIT)
         {
-            temp=0;
-            temp = pI2CHandle->I2CConfig.device_address<<I2C_OAR1_ADD1;
+            temp                     = pI2CHandle->I2CConfig.device_address<<I2C_OAR1_ADD1;
             pI2CHandle->pI2Cx->OAR1 |= temp;
         }
         else if(pI2CHandle->I2CConfig.address_type == I2C_ADDR_10BIT)
         {
-            //to do
+            //TODO
         }
     }
 
@@ -133,24 +130,24 @@ void I2C_init(I2C_Handle* pI2CHandle, GPIO_Handle* pGPIOHandle, I2C_RegDef* pI2C
 
     if(pI2CHandle->I2CConfig.mode_type == I2C_MODE_TYPE_STD)
     {
-        temp |= 8000000/(2 * pI2CHandle->I2CConfig.speed);
+        temp |= PCLK1_freq/(2 * pI2CHandle->I2CConfig.speed);
     }
     else
     {
-        temp |= pI2CHandle->I2CConfig.fm_duty_cycle << I2C_CCR_DUTY;
+        temp = pI2CHandle->I2CConfig.fm_duty_cycle << I2C_CCR_DUTY;
 
         if(pI2CHandle->I2CConfig.fm_duty_cycle == I2C_FM_DUTY_2)
-            temp |= 8000000/(3 * pI2CHandle->I2CConfig.speed);
+            temp |= PCLK1_freq/(3 * pI2CHandle->I2CConfig.speed);
         else if(pI2CHandle->I2CConfig.fm_duty_cycle == I2C_FM_DUTY_16_9)
-            temp |= 8000000/(25 * pI2CHandle->I2CConfig.speed);
+            temp |= PCLK1_freq/(25 * pI2CHandle->I2CConfig.speed);
     }
     pI2CHandle->pI2Cx->CCR |= temp;
 
     //Configure TRISE
     if(pI2CHandle->I2CConfig.mode_type == I2C_MODE_TYPE_STD)
-        pI2CHandle->pI2Cx->TRISE |= ((8000000/1000000) + 1) << I2C_TRISE0;
+        pI2CHandle->pI2Cx->TRISE = ((PCLK1_freq/1000000) + 1) << I2C_TRISE0;
     else if(pI2CHandle->I2CConfig.mode_type == I2C_MODE_TYPE_FAST)
-        pI2CHandle->pI2Cx->TRISE |= ((8000000/1000000)*300 + 1) << I2C_TRISE0;
+        pI2CHandle->pI2Cx->TRISE = ((PCLK1_freq/1000000)*300 + 1) << I2C_TRISE0;
 
     //8. Enable I2C Peripheral
     I2C_P_init(pI2CHandle, ENABLE);
@@ -160,7 +157,7 @@ void I2C_init(I2C_Handle* pI2CHandle, GPIO_Handle* pGPIOHandle, I2C_RegDef* pI2C
 void I2C_Master_Send(I2C_Handle* pI2CHandle, uint8_t* ptxbuffer, uint32_t len, uint8_t slave_addr, uint8_t repeat_start)
 {
     pI2CHandle->ptxbuffer = ptxbuffer;
-    pI2CHandle->tx_len = len;
+    pI2CHandle->tx_len    = len;
 
     //wait till bus is free
     while((pI2CHandle->pI2Cx->SR2 & 1<<I2C_SR2_BUSY));
@@ -173,10 +170,6 @@ void I2C_Master_Send(I2C_Handle* pI2CHandle, uint8_t* ptxbuffer, uint32_t len, u
 
     //Address Phase, send Slave address for write
     I2C_Address_Phase_Write(pI2CHandle, slave_addr);
-
-    //slave_addr = slave_addr<<1;  //first 7 bits are address
-    //slave_addr &= ~(1);          //last 8th bit is R/NW bit - 0 for write
-    //pI2CHandle->pI2Cx->DR = slave_addr;
 
     //wait till address phase is completed
     while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_ADDR));
@@ -212,7 +205,7 @@ void I2C_Master_Send(I2C_Handle* pI2CHandle, uint8_t* ptxbuffer, uint32_t len, u
 void I2C_Master_Receive(I2C_Handle* pI2CHandle, uint8_t* prxbuffer, uint32_t len, uint8_t slave_addr, uint8_t repeat_start)
 {
     pI2CHandle->prxbuffer = prxbuffer;
-    pI2CHandle->rx_len = len;
+    pI2CHandle->rx_len    = len;
 
     //Enable ACK before Reception after PE is set
     I2C_ACK_Enable(pI2CHandle);
@@ -226,10 +219,6 @@ void I2C_Master_Receive(I2C_Handle* pI2CHandle, uint8_t* prxbuffer, uint32_t len
     //Address Phase, send Slave address for Read
     I2C_Address_Phase_Read(pI2CHandle, slave_addr);
 
-    //slave_addr = slave_addr<<1;  //first 7 bits are address
-    //slave_addr |= 1;             //last 8th bit is R/NW bit - 1 for read
-    //pI2CHandle->pI2Cx->DR = slave_addr;
-
     //wait till address phase is completed
     while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_ADDR));
 
@@ -240,48 +229,48 @@ void I2C_Master_Receive(I2C_Handle* pI2CHandle, uint8_t* prxbuffer, uint32_t len
         I2C_ACK_Disable(pI2CHandle);
 
         //Clear ADDR Flag
-        pI2CHandle->pI2Cx->SR1 &= ~(1<<I2C_SR1_ADDR);
-
-        //Wait till RXNE becomes 1
-        while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_RXNE));
+        I2C_Clear_ADDR_Flag(pI2CHandle);
 
         //Generate Stop Condition
         if(repeat_start == I2C_REPEAT_START_DISABLE)
             pI2CHandle->pI2Cx->CR1 |= 1<<I2C_CR1_STOP;
 
+        //Wait till RXNE becomes 1
+        while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_RXNE));
+
         //Read Data into buffer
         *prxbuffer = pI2CHandle->pI2Cx->DR;
     }
-    else if(pI2CHandle->rx_len > 1)
+    //greater than 2 bytes
+    else if(pI2CHandle->rx_len >= 2)
     {
         //Clear ADDR flag
         I2C_Clear_ADDR_Flag(pI2CHandle);
 
         while(pI2CHandle->rx_len > 0)
         {
-            //Wait till RXNE becomes 1
-            while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_RXNE));
-
             if(pI2CHandle->rx_len == 2)
             {
-                //Disable ACK
+                //Wait for BTF: N-1 in DR, N in shift register, SCL held low
+                while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_BTF));
+
+                //NACK byte N, before DR is read (reading DR releases SCL)
                 I2C_ACK_Disable(pI2CHandle);
 
-                //Generate Stop Condition
+                //STOP while SCL is still low, so it follows byte N
                 if(repeat_start == I2C_REPEAT_START_DISABLE)
                     pI2CHandle->pI2Cx->CR1 |= 1<<I2C_CR1_STOP;
             }
 
-            //Read Data into buffer
-            *prxbuffer = pI2CHandle->pI2Cx->DR;
+            //Wait till RXNE: a byte is in DR
+            while(!(pI2CHandle->pI2Cx->SR1 & 1<<I2C_SR1_RXNE));
 
+            //Read the byte from DR
+            *prxbuffer = pI2CHandle->pI2Cx->DR;
             prxbuffer++;
             (pI2CHandle->rx_len)--;
         }
     }
-
-    //Re-enable ACK for future transactions
-    I2C_ACK_Enable(pI2CHandle);
 }
 
 
