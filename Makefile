@@ -3,7 +3,7 @@
 #
 #  Project layout:
 #    app/                  application code (main)
-#    libs/drivers/         submodule: util/, mcu/, bsp/
+#    libs/drivers/         submodule: util/, mcu/, bsp/, ICs/
 #
 #  Commands:
 #    make                  build final.elf and final.bin
@@ -93,13 +93,15 @@ UTIL_INC := util/include
 UTIL_SRC := util/src
 SENSOR_INC := Sensors/include
 SENSOR_SRC := Sensors/src
+IC_INC := ICs/include
+IC_SRC := ICs/src
 
 # Folders with .c and .s files. wildcard does not search subfolders,
 # so list each src/ folder directly.
-SRC_DIRS := $(MCU_SRC) $(UTIL_SRC) $(SENSOR_SRC) $(BSP)
+SRC_DIRS := $(MCU_SRC) $(UTIL_SRC) $(SENSOR_SRC) $(BSP) $(IC_SRC)
 
 # Folders with .h files. BSP appears in both lists because it is flat
-INC_DIRS := $(APP_DIR) $(MCU_INC) $(UTIL_INC) $(SENSOR_INC) $(BSP)
+INC_DIRS := $(APP_DIR) $(MCU_INC) $(UTIL_INC) $(SENSOR_INC) $(BSP) $(IC_INC)
 
 # Build outputs
 OBJ_DIR  := Objects
