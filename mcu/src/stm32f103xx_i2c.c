@@ -113,11 +113,13 @@ void I2C_init(I2C_Handle* pI2CHandle, GPIO_Handle* pGPIOHandle, I2C_RegDef* pI2C
     //5. Configure Host Device Address for Slave Mode
     if(pI2CHandle->I2CConfig.mode == I2C_MODE_SLAVE)
     {
+        //7 bit addressing
         if(pI2CHandle->I2CConfig.address_type == I2C_ADDR_7BIT)
         {
             temp                     = pI2CHandle->I2CConfig.device_address<<I2C_OAR1_ADD1;
             pI2CHandle->pI2Cx->OAR1 |= temp;
         }
+        //10 bit addressing
         else if(pI2CHandle->I2CConfig.address_type == I2C_ADDR_10BIT)
         {
             //TODO
@@ -125,8 +127,7 @@ void I2C_init(I2C_Handle* pI2CHandle, GPIO_Handle* pGPIOHandle, I2C_RegDef* pI2C
     }
 
     //Configure CCR
-    temp=0;
-    temp |= pI2CHandle->I2CConfig.mode_type<<I2C_CCR_FS;         // Standard or Fast Mode Config
+    temp = pI2CHandle->I2CConfig.mode_type<<I2C_CCR_FS;         // Standard or Fast Mode Config
 
     if(pI2CHandle->I2CConfig.mode_type == I2C_MODE_TYPE_STD)
     {
@@ -450,14 +451,14 @@ void I2C_STOP_Reset(I2C_Handle* pI2CHandle)
 
 void I2C_Address_Phase_Read(I2C_Handle* pI2CHandle, uint8_t slave_addr)
 {
-    slave_addr = slave_addr<<1;    //first 7 bits are address
-    slave_addr |= 1;               //last 8th bit is R/NW bit - 1 for read
-    pI2CHandle->pI2Cx->DR = slave_addr;
+    //first 7 bits are address
+    //last 8th bit is 1 for Read
+    pI2CHandle->pI2Cx->DR = (slave_addr<<1) | 1;
 }
 
 void I2C_Address_Phase_Write(I2C_Handle* pI2CHandle, uint8_t slave_addr)
 {
-    slave_addr = slave_addr<<1;     //first 7 bits are address
-    slave_addr &= ~(1);             //last 8th bit is R/NW bit - 0 for write
-    pI2CHandle->pI2Cx->DR = slave_addr;
+    //first 7 bits are address
+    //last 8th bit is 0 for Write
+    pI2CHandle->pI2Cx->DR = (slave_addr<<1) & (0xFE);
 }
