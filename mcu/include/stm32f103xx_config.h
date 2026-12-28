@@ -11,6 +11,7 @@
 #define BOARD_INIT_LED                                      1
 #define BOARD_INIT_SYSTICK                                  1
 #define BOARD_INIT_TIM2                                     1
+#define BOARD_INIT_DWT                                      0
 
 #define BOARD_INIT_DISPLAY_CPU_INFO                         1
 #define BOARD_INIT_DISPLAY_CLK_INFO                         1
