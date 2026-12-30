@@ -4,12 +4,12 @@
 #include"stm32f103xx_systick.h"
 
 
-static MAX7219_Handle hMAX7219;
 static void SPI1_init();
+static uint8_t l_pin;
 
 //Load Signals to the IC
-#define MAX7219_LOAD_HIGH()           GPIO_BIT_SET(GPIOA, hMAX7219.load_pin);
-#define MAX7219_LOAD_LOW()            GPIO_BIT_RESET(GPIOA, hMAX7219.load_pin);
+#define MAX7219_LOAD_HIGH()           GPIO_BIT_SET(GPIOA, l_pin);
+#define MAX7219_LOAD_LOW()            GPIO_BIT_RESET(GPIOA, l_pin);
 
 
 
@@ -51,13 +51,15 @@ static void SPI1_init()
 
 
 //Initialize MAX7219 IC
-void MAX7219_init(SPI_RegDef* SPI, uint8_t data_pin, uint8_t load_pin, uint8_t clock_pin, uint8_t daisy_chain_count)
+void MAX7219_init(MAX7219_Handle* pMH, SPI_RegDef* SPI, uint8_t data_pin, uint8_t load_pin, uint8_t clock_pin, uint8_t daisy_chain_count)
 {
-    hMAX7219.SPI               = SPI1;
-    hMAX7219.data_pin          = data_pin;
-    hMAX7219.load_pin          = load_pin;
-    hMAX7219.clock_pin         = clock_pin;
-    hMAX7219.daisy_chain_count = daisy_chain_count;
+    pMH->SPI               = SPI1;
+    pMH->data_pin          = data_pin;
+    pMH->load_pin          = load_pin;
+    pMH->clock_pin         = clock_pin;
+    pMH->daisy_chain_count = daisy_chain_count;
+
+    l_pin = load_pin;
 
     //Initializing SPI
     SPI1_init();

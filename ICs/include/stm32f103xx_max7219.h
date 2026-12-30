@@ -85,7 +85,7 @@ typedef struct
 }MAX7219_Handle;
 
 
-void MAX7219_init(SPI_RegDef* SPI, uint8_t data_pin, uint8_t load_pin, uint8_t clock_pin, uint8_t daisy_chain_count);
+void MAX7219_init(MAX7219_Handle* pMH, SPI_RegDef* SPI, uint8_t data_pin, uint8_t load_pin, uint8_t clock_pin, uint8_t daisy_chain_count);
 void MAX7219_Load(void);
 void MAX7219_Write(uint8_t reg_add, uint8_t reg_data);
 void MAX7219_Clear(void);
