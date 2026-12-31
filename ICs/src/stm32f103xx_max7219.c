@@ -5,7 +5,8 @@
 
 
 static void SPI1_init();
-static uint8_t l_pin;
+static uint8_t l_pin;       //GPIO Pin connected to load pin of MAX7219
+static uint8_t dc_count;    //daisy chain count
 
 //Load Signals to the IC
 #define MAX7219_LOAD_HIGH()           GPIO_BIT_SET(GPIOA, l_pin);
@@ -59,21 +60,36 @@ void MAX7219_init(MAX7219_Handle* pMH, SPI_RegDef* SPI, uint8_t data_pin, uint8_
     pMH->clock_pin         = clock_pin;
     pMH->daisy_chain_count = daisy_chain_count;
 
-    l_pin = load_pin;
+    l_pin    = load_pin;
+    dc_count = daisy_chain_count;
 
     //Initializing SPI
     SPI1_init();
 
     MAX7219_LOAD_HIGH();
     
-    MAX7219_Write(MAX7219_REG_DECODE_MODE, MAX7219_DECODE_MODE_DISABLE);
-    MAX7219_Write(MAX7219_REG_SCANLIMIT, MAX7219_SCAN_LIMIT_D7);
-    MAX7219_Write(MAX7219_REG_SHUTDOWN, MAX7219_NORMAL_OPERATION);
-    MAX7219_Write(MAX7219_REG_DISPLAY_TEST, MAX7219_DISPLAY_TEST_OFF);
-    MAX7219_Set_Intensity(MAX7219_INTENSITY_MIN);
-    
-    //Clear all 8 rows
-    MAX7219_Clear();
+    if(dc_count > 1)
+    {
+        MAX7219_WriteAll(MAX7219_REG_DECODE_MODE, MAX7219_DECODE_MODE_DISABLE);
+        MAX7219_WriteAll(MAX7219_REG_SCANLIMIT, MAX7219_SCAN_LIMIT_D7);
+        MAX7219_WriteAll(MAX7219_REG_SHUTDOWN, MAX7219_NORMAL_OPERATION);
+        MAX7219_WriteAll(MAX7219_REG_DISPLAY_TEST, MAX7219_DISPLAY_TEST_OFF);
+        MAX7219_Set_IntensityAll(MAX7219_INTENSITY_MIN);
+
+        //Clear all display modules
+        MAX7219_ClearAll();
+    }
+    else
+    {
+        MAX7219_Write(MAX7219_REG_DECODE_MODE, MAX7219_DECODE_MODE_DISABLE);
+        MAX7219_Write(MAX7219_REG_SCANLIMIT, MAX7219_SCAN_LIMIT_D7);
+        MAX7219_Write(MAX7219_REG_SHUTDOWN, MAX7219_NORMAL_OPERATION);
+        MAX7219_Write(MAX7219_REG_DISPLAY_TEST, MAX7219_DISPLAY_TEST_OFF);
+        MAX7219_Set_Intensity(MAX7219_INTENSITY_MIN);
+
+        //Clear all 8 rows in the LED Matrix
+        MAX7219_Clear();
+    }
 }
 
 
@@ -108,8 +124,31 @@ void MAX7219_Write(uint8_t reg_add, uint8_t reg_data)
     
     //wait for BSY flag to be 0
     while (SPI1->SR & (1 << SPI_SR_BSY));
+}
+
+
+
+//same as Write but for all modules in case of daisy chaining
+//used mainly for init
+//load is done at last
+void MAX7219_WriteAll(uint8_t reg_add, uint8_t reg_data)
+{
+    uint16_t serial_packet = (reg_add << 8) | reg_data;
+
+    //for all modules
+    for (uint8_t i = 0; i < dc_count; i++)
+    {
+        //wait for TXE flag to be 1
+        while (!(SPI1->SR & (1 << SPI_SR_TXE)));
+        //Load data
+        SPI1->DR = serial_packet;
+    }
     
-    MAX7219_Load();
+    //wait for BSY flag to be 0
+    while (SPI1->SR & (1 << SPI_SR_BSY));
+
+    MAX7219_LOAD_LOW();
+    MAX7219_LOAD_HIGH();
 }
 
 
@@ -118,6 +157,15 @@ void MAX7219_Write(uint8_t reg_add, uint8_t reg_data)
 void MAX7219_Clear(void)
 {
     for (uint8_t i = 1; i <= 8; i++) MAX7219_Write(i, 0x00);
+    MAX7219_Load();
+}
+
+
+//Daisy Chained Modules
+void MAX7219_ClearAll()
+{
+    for (uint8_t i = 1; i <= 8; i++) MAX7219_WriteAll(i, 0x00);
+    MAX7219_Load();
 }
 
 
@@ -127,4 +175,14 @@ void MAX7219_Set_Intensity(uint8_t level)
 {
     if (level > MAX7219_INTENSITY_MAX) level = MAX7219_INTENSITY_MAX;
     MAX7219_Write(MAX7219_REG_INTENSITY, level);
+    MAX7219_Load();
+}
+
+
+//Set Inensity - Daisy Chained Modules
+void MAX7219_Set_IntensityAll(uint8_t level)
+{
+    if (level > MAX7219_INTENSITY_MAX) level = MAX7219_INTENSITY_MAX;
+    MAX7219_WriteAll(MAX7219_REG_INTENSITY, level);
+    MAX7219_Load();
 }
