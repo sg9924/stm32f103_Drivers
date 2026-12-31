@@ -82,9 +82,13 @@ void MAX7219_init(MAX7219_Handle* pMH, SPI_RegDef* SPI, uint8_t data_pin, uint8_
     else
     {
         MAX7219_Write(MAX7219_REG_DECODE_MODE, MAX7219_DECODE_MODE_DISABLE);
+        MAX7219_Load();
         MAX7219_Write(MAX7219_REG_SCANLIMIT, MAX7219_SCAN_LIMIT_D7);
+        MAX7219_Load();
         MAX7219_Write(MAX7219_REG_SHUTDOWN, MAX7219_NORMAL_OPERATION);
+        MAX7219_Load();
         MAX7219_Write(MAX7219_REG_DISPLAY_TEST, MAX7219_DISPLAY_TEST_OFF);
+        MAX7219_Load();
         MAX7219_Set_Intensity(MAX7219_INTENSITY_MIN);
 
         //Clear all 8 rows in the LED Matrix
